@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mental Load Killer</title>
+
+<!-- PWA Meta Tags -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8B7355">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ML Killer">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="description" content="Compassionate task management for your mental well-being">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body { 
+    background-color: #E7D7C1; 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif; 
+    color: #4A3F36; 
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* APP CONTAINER */
+  .app-container {
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  .page {
+    display: none;
+    padding: 20px 16px;
+    max-width: 600px;
+    margin: 0 auto;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .page.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* PAGE HEADERS */
+  .page-header {
+    margin-bottom: 20px;
+    padding-top: 10px;
+  }
+
+  .page-header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .page-header .subtitle {
+    font-size: 0.95rem;
+    color: #6B5D51;
+    font-weight: 400;
+  }
+
+  /* BOTTOM NAVIGATION */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #D8C4A1;
+    border-top: 1px solid rgba(74, 63, 54, 0.1);
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
+    z-index: 1000;
+  }
+
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #4A3F36;
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nav-item:active {
+    transform: scale(0.95);
+  }
+
+  .nav-item .nav-icon {
+    font-size: 1.5rem;
+    margin-bottom: 4px;
+    transition: transform 0.2s ease;
+  }
+
+  .nav-item.active {
+    color: #6B5D51;
+  }
+
+  .nav-item.active .nav-icon {
+    transform: scale(1.15);
+  }
+
+  /* CARDS */
+  .card { 
+    background-color: #D8C4A1; 
+    border-radius: 16px; 
+    padding: 16px; 
+    margin-bottom: 16px; 
+    box-shadow: 0 3px 8px rgba(0,0,0,0.08); 
+  }
+
+  .sub-card { 
+    background-color: #EDE1CF; 
+    border-radius: 12px; 
+    padding: 12px; 
+    margin: 8px 0; 
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05); 
+  }
+
+  /* ENERGY SELECTOR */
+  .energy-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .energy-buttons {
+    display: flex;
+    gap: 8px;
+  }
+
+  .energy-btn {
+    flex: 1;
+    padding: 12px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: #EDE1CF;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    text-align: center;
+  }
+
+  .energy-btn:active {
+    transform: scale(0.98);
+  }
+
+  .energy-btn.active {
+    border-color: #6B5D51;
+    background: #C9B494;
+  }
+
+  .rest-toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #EDE1CF;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+
+  .rest-toggle input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    cursor: pointer;
+  }
+
+  .rest-toggle label {
+    flex: 1;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* TASKS */
+  .task-section {
+    margin-bottom: 16px;
+  }
+
+  .task-section > summary {
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    list-style: none;
+  }
+
+  .task-section > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details {
+    cursor: pointer;
+  }
+
+  summary {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 10px;
+    list-style: none;
+    outline: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* PROGRESS BARS */
+  .progress-bar {
+    width: 100%;
+    height: 22px;
+    background: #eee3d6;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: #C9B494;
+    border-radius: 999px;
+    text-align: right;
+    padding-right: 10px;
+    font-size: 0.85rem;
+    line-height: 22px;
+    color: #4a3b2c;
+    transition: width 0.4s ease;
+    font-weight: 600;
+  }
+
+  .task-count {
+    font-size: 0.85rem;
+    color: #6B5D51;
+    font-weight: 500;
+    margin-left: 6px;
+  }
+
+  .task-list {
+    list-style: none;
+  }
+
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    background: #F6F0E3;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+
+  .task-item input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .task-item .task-text {
+    flex: 1;
+    font-size: 0.95rem;
+  }
+
+  .task-item.completed .task-text {
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+
+  /* DAY RESULT LABEL */
+  .day-result {
+    text-align: center;
+    padding: 20px;
+    border-radius: 16px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+
+  .day-result.gentle {
+    background: linear-gradient(135deg, #D8C4A1 0%, #EDE1CF 100%);
+    color: #6B5D51;
+  }
+
+  .day-result.normal {
+    background: linear-gradient(135deg, #C9B494 0%, #D8C4A1 100%);
+    color: #4A3F36;
+  }
+
+  .day-result.strong {
+    background: linear-gradient(135deg, #B8A37E 0%, #C9B494 100%);
+    color: #4A3F36;
+  }
+
+  .day-result.rest {
+    background: linear-gradient(135deg, #EDE1CF 0%, #F6F0E3 100%);
+    color: #6B5D51;
+  }
+
+  /* BRAIN VOMIT */
+  .brain-input {
+    width: 100%;
+    min-height: 120px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 2px solid #D8C4A1;
+    background: white;
+    font-size: 1rem;
+    font-family: inherit;
+    resize: vertical;
+  }
+
+  .brain-input:focus {
+    outline: none;
+    border-color: #C9B494;
+  }
+
+  .brain-item {
+    background: #EDE1CF;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .brain-item-text {
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  .brain-item-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .extract-btn {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 8px;
+    background: #C9B494;
+    color: #4A3F36;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .extract-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* CALENDAR HEATMAP */
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  .calendar-day {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+
+  .calendar-day:active {
+    transform: scale(0.95);
+  }
+
+  .calendar-day.empty {
+    background: transparent;
+  }
+
+  .calendar-day.rest {
+    background: #E7E7E7;
+    color: #999;
+  }
+
+  .calendar-day.gentle {
+    background: #EDE1CF;
+    color: #6B5D51;
+  }
+
+  .calendar-day.normal {
+    background: #D8C4A1;
+    color: #4A3F36;
+  }
+
+  .calendar-day.strong {
+    background: #C9B494;
+    color: #4A3F36;
+  }
+
+  .calendar-day.today {
+    border: 3px solid #6B5D51;
+  }
+
+  .calendar-legend {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+
+  /* WEEKLY SUMMARY */
+  .summary-stat {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(74, 63, 54, 0.1);
+  }
+
+  .summary-stat:last-child {
+    border-bottom: none;
+  }
+
+  .stat-label {
+    font-weight: 500;
+  }
+
+  .stat-value {
+    font-weight: 700;
+    color: #6B5D51;
+  }
+
+  /* REFLECTION */
+  .reflection-section {
+    margin-top: 20px;
+  }
+
+  .reflection-input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: 2px solid #D8C4A1;
+    background: white;
+    font-size: 0.95rem;
+    font-family: inherit;
+    margin-bottom: 8px;
+  }
+
+  .reflection-input:focus {
+    outline: none;
+    border-color: #C9B494;
+  }
+
+  .reflection-label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: #6B5D51;
+  }
+
+  /* ADD TASK BUTTON */
+  .add-task-btn {
+    width: 100%;
+    padding: 10px;
+    border: 2px dashed #C9B494;
+    border-radius: 12px;
+    background: transparent;
+    color: #6B5D51;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .add-task-btn:active {
+    background: #EDE1CF;
+  }
+
+  /* MODAL */
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal.active {
+    display: flex;
+  }
+
+  .modal-content {
+    background: #E7D7C1;
+    border-radius: 16px;
+    padding: 20px;
+    max-width: 400px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .modal-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #4A3F36;
+  }
+
+  .modal-input,
+  .modal-select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    background: white;
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+  }
+
+  .modal-btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 12px;
+    background: #C9B494;
+    color: #4A3F36;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .modal-btn:active {
+    transform: scale(0.98);
+  }
+
+  /* DAY DETAIL VIEW */
+  .day-detail {
+    padding: 16px;
+  }
+
+  .day-detail-header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .day-detail-date {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .day-detail-energy {
+    font-size: 0.95rem;
+    color: #6B5D51;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #6B5D51;
+  }
+
+  .empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <!-- TODAY PAGE -->
+  <div id="today-page" class="page active">
+    <div class="page-header">
+      <h1>Today</h1>
+      <p class="subtitle" id="today-date"></p>
+    </div>
+
+    <!-- Day Result Label -->
+    <div id="day-result" class="day-result gentle">
+      🌱 Gentle Day
+    </div>
+
+    <!-- Energy Selection -->
+    <div class="card energy-selector">
+      <h3>How's your energy today?</h3>
+      <div class="energy-buttons">
+        <button class="energy-btn" data-energy="low">Low</button>
+        <button class="energy-btn active" data-energy="medium">Medium</button>
+        <button class="energy-btn" data-energy="high">High</button>
+      </div>
+      <div class="rest-toggle">
+        <input type="checkbox" id="rest-checkbox">
+        <label for="rest-checkbox">Mark as Rest / Safe Day</label>
+      </div>
+    </div>
+
+    <!-- Tasks -->
+    <div class="card">
+      
+      <!-- STUDIES -->
+      <details class="task-section" open>
+        <summary>
+          📚 Studies
+          <span class="task-count" id="studies-count">0/0</span>
+        </summary>
+
+        <!-- Lessons -->
+        <details class="sub-card" open>
+          <summary>
+            Lessons
+            <span class="task-count" id="lessons-count">0/0</span>
+          </summary>
+          <div class="progress-bar">
+            <div class="progress-fill" id="lessons-progress" style="width:0%">0%</div>
+          </div>
+          <ul class="task-list" id="lessons-list"></ul>
+          <button class="add-task-btn" onclick="openAddTask('lessons')">+ Add Lesson</button>
+        </details>
+
+        <!-- Homework -->
+        <details class="sub-card" open>
+          <summary>
+            Homework
+            <span class="task-count" id="homework-count">0/0</span>
+          </summary>
+          <div class="progress-bar">
+            <div class="progress-fill" id="homework-progress" style="width:0%">0%</div>
+          </div>
+          <ul class="task-list" id="homework-list"></ul>
+          <button class="add-task-btn" onclick="openAddTask('homework')">+ Add Homework</button>
+        </details>
+
+        <!-- Revision -->
+        <details class="sub-card" open>
+          <summary>
+            Revision
+            <span class="task-count" id="revision-count">0/0</span>
+          </summary>
+          <div class="progress-bar">
+            <div class="progress-fill" id="revision-progress" style="width:0%">0%</div>
+          </div>
+          <ul class="task-list" id="revision-list"></ul>
+          <button class="add-task-btn" onclick="openAddTask('revision')">+ Add Revision</button>
+        </details>
+      </details>
+
+      <!-- LANGUAGES -->
+      <details class="task-section">
+        <summary>
+          🌍 Languages
+          <span class="task-count" id="languages-count">0/0</span>
+        </summary>
+
+        <!-- Korean -->
+        <details class="sub-card">
+          <summary>
+            🇰🇷 Korean
+            <span class="task-count" id="korean-count">0/0</span>
+          </summary>
+          <div class="progress-bar">
+            <div class="progress-fill" id="korean-progress" style="width:0%">0%</div>
+          </div>
+          <ul class="task-list" id="korean-list"></ul>
+          <button class="add-task-btn" onclick="openAddTask('korean')">+ Add Content</button>
+        </details>
+
+        <!-- Greek -->
+        <details class="sub-card">
+          <summary>
+            🇬🇷 Greek
+            <span class="task-count" id="greek-count">0/0</span>
+          </summary>
+          <div class="progress-bar">
+            <div class="progress-fill" id="greek-progress" style="width:0%">0%</div>
+          </div>
+          <ul class="task-list" id="greek-list"></ul>
+          <button class="add-task-btn" onclick="openAddTask('greek')">+ Add Content</button>
+        </details>
+
+        <!-- Hebrew -->
+        <details class="sub-card">
+          <summary>
+            🇮🇱 Hebrew
+            <span class="task-count" id="hebrew-count">0/0</span>
+          </summary>
+          <div class="progress-bar">
+            <div class="progress-fill" id="hebrew-progress" style="width:0%">0%</div>
+          </div>
+          <ul class="task-list" id="hebrew-list"></ul>
+          <button class="add-task-btn" onclick="openAddTask('hebrew')">+ Add Content</button>
+        </details>
+
+        <!-- German -->
+        <details class="sub-card">
+          <summary>
+            🇩🇪 German
+            <span class="task-count" id="german-count">0/0</span>
+          </summary>
+          <div class="progress-bar">
+            <div class="progress-fill" id="german-progress" style="width:0%">0%</div>
+          </div>
+          <ul class="task-list" id="german-list"></ul>
+          <button class="add-task-btn" onclick="openAddTask('german')">+ Add Content</button>
+        </details>
+      </details>
+
+      <!-- TRAINING -->
+      <details class="task-section">
+        <summary>
+          🏋️ Training
+          <span class="task-count" id="training-count">0/0</span>
+        </summary>
+        <div class="sub-card">
+          <div class="progress-bar">
+            <div class="progress-fill" id="training-progress" style="width:0%">0%</div>
+          </div>
+          <ul class="task-list" id="training-list"></ul>
+          <button class="add-task-btn" onclick="openAddTask('training')">+ Add Task</button>
+        </div>
+      </details>
+
+    </div>
+
+    <!-- End of Day Reflection -->
+    <div class="card reflection-section">
+      <div class="reflection-label">One thing I'm proud of</div>
+      <input type="text" class="reflection-input" id="proud-input" placeholder="Optional - no pressure">
+      
+      <div class="reflection-label" style="margin-top: 12px;">One thing I release</div>
+      <input type="text" class="reflection-input" id="release-input" placeholder="Optional - no pressure">
+    </div>
+  </div>
+
+  <!-- BRAIN VOMIT PAGE -->
+  <div id="brain-page" class="page">
+    <div class="page-header">
+      <h1>Brain Vomit</h1>
+      <p class="subtitle">Write freely. Extract tasks later.</p>
+    </div>
+
+    <div class="card">
+      <textarea class="brain-input" id="brain-input" placeholder="Pour everything out here..."></textarea>
+      <button class="modal-btn" style="margin-top: 12px;" onclick="saveBrainVomit()">Save</button>
+    </div>
+
+    <div id="brain-items-container"></div>
+  </div>
+
+  <!-- CALENDAR PAGE -->
+  <div id="calendar-page" class="page">
+    <div class="page-header">
+      <h1>Calendar</h1>
+      <p class="subtitle">Your pattern, not your performance</p>
+    </div>
+
+    <!-- Legend -->
+    <div class="calendar-legend">
+      <div class="legend-item">
+        <div class="legend-color" style="background: #E7E7E7;"></div>
+        <span>Rest</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #EDE1CF;"></div>
+        <span>Gentle</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #D8C4A1;"></div>
+        <span>Normal</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #C9B494;"></div>
+        <span>Strong</span>
+      </div>
+    </div>
+
+    <!-- Calendar Grid -->
+    <div class="card">
+      <div id="calendar-grid" class="calendar-grid"></div>
+    </div>
+
+    <!-- Weekly Summary -->
+    <div class="card">
+      <h2 style="margin-bottom: 12px;">This Week</h2>
+      <div class="summary-stat">
+        <span class="stat-label">Days you showed up</span>
+        <span class="stat-value" id="week-showed-up">0/7</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">🌱 Gentle days</span>
+        <span class="stat-value" id="week-gentle">0</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">🌤 Normal days</span>
+        <span class="stat-value" id="week-normal">0</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">🔥 Strong days</span>
+        <span class="stat-value" id="week-strong">0</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">Rest days</span>
+        <span class="stat-value" id="week-rest">0</span>
+      </div>
+    </div>
+
+    <!-- Monthly Summary -->
+    <div class="card">
+      <h2 style="margin-bottom: 12px;">This Month</h2>
+      <div class="summary-stat">
+        <span class="stat-label">Days you showed up</span>
+        <span class="stat-value" id="month-showed-up">0</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">🌱 Gentle days</span>
+        <span class="stat-value" id="month-gentle">0</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">🌤 Normal days</span>
+        <span class="stat-value" id="month-normal">0</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">🔥 Strong days</span>
+        <span class="stat-value" id="month-strong">0</span>
+      </div>
+      <div class="summary-stat">
+        <span class="stat-label">Rest days</span>
+        <span class="stat-value" id="month-rest">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARKING LOT PAGE -->
+  <div id="parking-page" class="page">
+    <div class="page-header">
+      <h1>Parking Lot</h1>
+      <p class="subtitle">Tasks with no deadline</p>
+    </div>
+
+    <div id="parking-list-container"></div>
+
+    <div class="empty-state" id="parking-empty">
+      <div class="empty-state-icon">📦</div>
+      <p>No parked tasks yet</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="showPage('today-page')" id="nav-today">
+    <span class="nav-icon">📋</span>
+    <span>Today</span>
+  </button>
+  <button class="nav-item" onclick="showPage('brain-page')" id="nav-brain">
+    <span class="nav-icon">💭</span>
+    <span>Brain Vomit</span>
+  </button>
+  <button class="nav-item" onclick="showPage('calendar-page')" id="nav-calendar">
+    <span class="nav-icon">📅</span>
+    <span>Calendar</span>
+  </button>
+  <button class="nav-item" onclick="showPage('parking-page')" id="nav-parking">
+    <span class="nav-icon">📦</span>
+    <span>Parking Lot</span>
+  </button>
+</nav>
+
+<!-- ADD TASK MODAL -->
+<div class="modal" id="add-task-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 class="modal-title">Add Task</h3>
+      <button class="close-btn" onclick="closeModal('add-task-modal')">&times;</button>
+    </div>
+    <select class="modal-select" id="content-type-select" style="display: none; margin-bottom: 12px;">
+      <option value="">Content Type</option>
+      <option value="Video">📹 Video</option>
+      <option value="Song">🎵 Song</option>
+      <option value="Podcast">🎙️ Podcast</option>
+      <option value="Reading">📖 Reading</option>
+      <option value="Other">✏️ Other</option>
+    </select>
+    <input type="text" class="modal-input" id="task-title-input" placeholder="Task description">
+    <input type="date" class="modal-input" id="task-deadline-input">
+    <button class="modal-btn" onclick="addTask()">Add Task</button>
+  </div>
+</div>
+
+<!-- EXTRACT TASK MODAL -->
+<div class="modal" id="extract-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 class="modal-title">Extract Task</h3>
+      <button class="close-btn" onclick="closeModal('extract-modal')">&times;</button>
+    </div>
+    <div id="extract-text" style="margin-bottom: 12px; padding: 10px; background: #EDE1CF; border-radius: 8px;"></div>
+    <select class="modal-select" id="extract-category">
+      <optgroup label="📚 Studies">
+        <option value="lessons">Lessons</option>
+        <option value="homework">Homework</option>
+        <option value="revision">Revision</option>
+      </optgroup>
+      <optgroup label="🌍 Languages">
+        <option value="korean">🇰🇷 Korean</option>
+        <option value="greek">🇬🇷 Greek</option>
+        <option value="hebrew">🇮🇱 Hebrew</option>
+        <option value="german">🇩🇪 German</option>
+      </optgroup>
+      <optgroup label="Other">
+        <option value="training">🏋️ Training</option>
+        <option value="parking">📦 Parking Lot</option>
+      </optgroup>
+    </select>
+    <input type="date" class="modal-input" id="extract-deadline">
+    <button class="modal-btn" onclick="extractTask()">Extract as Task</button>
+  </div>
+</div>
+
+<!-- DAY DETAIL MODAL -->
+<div class="modal" id="day-detail-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 class="modal-title">Day Details</h3>
+      <button class="close-btn" onclick="closeModal('day-detail-modal')">&times;</button>
+    </div>
+    <div id="day-detail-content"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+
+<!-- PWA Service Worker Registration -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('Service Worker registered'))
+      .catch(err => console.log('Service Worker registration failed'));
+  });
+}
+</script>
+
+</body>
+</html>
